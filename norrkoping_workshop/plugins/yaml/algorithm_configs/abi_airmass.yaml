@@ -8,7 +8,8 @@ spec:
     algorithm: config_rgb
     red:
         equation:
-                type: difference
+                type: expression
+                expression: "subtract(B08BT, B10BT)"
                 variables:
                   - B08BT
                   - B10BT

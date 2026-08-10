@@ -16,6 +16,41 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
+        abi_Airmass_Algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments: 
+                obp_spec:
+                  red:
+                      equation:
+                              type: expression
+                              expression: "subtract(B08BT, B10BT)"
+                              variables:
+                                - B08BT
+                                - B10BT
+                      data_range: [-26.2, 0.6]
+                      gamma: 1.0
+                      input_units: kelvin
+                      output_units: kelvin
+                  green:
+                      equation:
+                              type: difference
+                              variables:
+                                - B12BT
+                                - B13BT
+                      data_range: [-43.2, 6.7]
+                      gamma: 1.0
+                      input_units: kelvin
+                      output_units: kelvin
+                  blue:
+                      equation:
+                              type: raw
+                              variables:
+                                - B08BT
+                      data_range: [243.9, 208.5]
+                      gamma: 1.0
+                      input_units: kelvin
+                      output_units: kelvin
         abi_Airmass:
             kind: product
             name: [abi, Airmass]
@@ -23,12 +58,12 @@ spec:
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_Airmass.algorithm, sector, abi_Airmass.coverage_checker]
+            depends_on: [abi_Airmass_Algorithm, sector, abi_Airmass.coverage_checker]
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_Airmass.algorithm
+                - abi_Airmass_Algorithm
                 - abi_Airmass.colormapper
                 - filename_formatter
                 - sector
