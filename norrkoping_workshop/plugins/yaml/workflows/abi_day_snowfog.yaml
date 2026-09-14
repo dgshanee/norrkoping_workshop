@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_day_snowfog
+name: ABIDaySnowFog
 docstring: |
     pass
 spec:
@@ -16,19 +16,65 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_DaySnowFog:
-            kind: product
-            name: [abi, DaySnowFog]
-            depends_on: [sector, reader]
+        abi_DaySnowFog_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B03Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.7
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B05Ref
+                        data_range: [0.0, 0.7]
+                        gamma: 1.7
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: difference
+                            variables:
+                              - B07BT
+                              - B13BT
+                        data_range: [0.0, 30.0]
+                        gamma: 1.7
+                        input_units: kelvin
+                        output_units: kelvin
+        abi_DaySnowFog_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_DaySnowFog_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DaySnowFog
+            depends_on:
+                - abi_DaySnowFog_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_DaySnowFog.algorithm, sector, abi_DaySnowFog.coverage_checker]
+            depends_on:
+                - abi_DaySnowFog_algorithm
+                - sector
+                - abi_DaySnowFog_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_DaySnowFog.algorithm
-                - abi_DaySnowFog.colormapper
+                - abi_DaySnowFog_algorithm
+                - abi_DaySnowFog_colormapper
                 - filename_formatter
                 - sector

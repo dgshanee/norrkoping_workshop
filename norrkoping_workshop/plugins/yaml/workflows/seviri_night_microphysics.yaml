@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: seviri_night_microphysics
+name: SEVIRINightMicrophysics
 docstring: |
     pass
 spec:
@@ -16,19 +16,66 @@ spec:
             name: seviri_hrit
             arguments:
                 resampled_read: True
-        seviri_NightMicrophysics:
-            kind: product
-            name: [seviri, NightMicrophysics]
-            depends_on: [sector, reader]
+        seviri_NightMicrophysics_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: difference
+                            variables:
+                              - B10BT
+                              - B09BT
+                        data_range: [-4.0, 2.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: difference
+                            variables:
+                              - B09BT
+                              - B04BT
+                        data_range: [0.0, 10.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B09BT
+                        data_range: [243.0, 293.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        seviri_NightMicrophysics_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        seviri_NightMicrophysics_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: NightMicrophysics
+            depends_on:
+                - seviri_NightMicrophysics_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [seviri_NightMicrophysics.algorithm, sector, seviri_NightMicrophysics.coverage_checker]
+            depends_on:
+                - seviri_NightMicrophysics_algorithm
+                - sector
+                - seviri_NightMicrophysics_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - seviri_NightMicrophysics.algorithm
-                - seviri_NightMicrophysics.colormapper
+                - seviri_NightMicrophysics_algorithm
+                - seviri_NightMicrophysics_colormapper
                 - filename_formatter
                 - sector

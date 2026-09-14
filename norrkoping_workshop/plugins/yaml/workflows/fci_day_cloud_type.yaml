@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: fci_day_cloud_type
+name: FCIDayCloudType
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: fci_netcdf
             arguments:
                 resampled_read: True
-        fci_DayCloudType:
-            kind: product
-            name: [fci, DayCloudType]
-            depends_on: [sector, reader]
+        fci_DayCloudType_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B06Ref
+                        data_range: [0.0, 0.1]
+                        gamma: 1.5
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B03Ref
+                        data_range: [0.0, 0.8]
+                        gamma: 0.75
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B07Ref
+                        data_range: [0.0, 0.8]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        fci_DayCloudType_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        fci_DayCloudType_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayCloudType
+            depends_on:
+                - fci_DayCloudType_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [fci_DayCloudType.algorithm, sector, fci_DayCloudType.coverage_checker]
+            depends_on:
+                - fci_DayCloudType_algorithm
+                - sector
+                - fci_DayCloudType_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - fci_DayCloudType.algorithm
-                - fci_DayCloudType.colormapper
+                - fci_DayCloudType_algorithm
+                - fci_DayCloudType_colormapper
                 - filename_formatter
                 - sector

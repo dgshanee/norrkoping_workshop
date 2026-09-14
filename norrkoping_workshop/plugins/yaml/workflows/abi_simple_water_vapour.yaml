@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_simple_water_vapour
+name: ABISimpleWaterVapour
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_SimpleWaterVapour:
-            kind: product
-            name: [abi, SimpleWaterVapour]
-            depends_on: [sector, reader]
+        abi_SimpleWaterVapour_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [279.0, 202.3]
+                        gamma: 10.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B08BT
+                        data_range: [242.7, 214.7]
+                        gamma: 5.5
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B10BT
+                        data_range: [261.0, 245.1]
+                        gamma: 5.5
+                        input_units: kelvin
+                        output_units: kelvin
+        abi_SimpleWaterVapour_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_SimpleWaterVapour_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: SimpleWaterVapour
+            depends_on:
+                - abi_SimpleWaterVapour_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_SimpleWaterVapour.algorithm, sector, abi_SimpleWaterVapour.coverage_checker]
+            depends_on:
+                - abi_SimpleWaterVapour_algorithm
+                - sector
+                - abi_SimpleWaterVapour_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_SimpleWaterVapour.algorithm
-                - abi_SimpleWaterVapour.colormapper
+                - abi_SimpleWaterVapour_algorithm
+                - abi_SimpleWaterVapour_colormapper
                 - filename_formatter
                 - sector

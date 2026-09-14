@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_night_microphysics
+name: ABINightMicrophysics
 docstring: |
     pass
 spec:
@@ -16,19 +16,66 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_NightMicrophysics:
-            kind: product
-            name: [abi, NightMicrophysics]
-            depends_on: [sector, reader]
+        abi_NightMicrophysics_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: difference
+                            variables:
+                              - B15BT
+                              - B13BT
+                        data_range: [-6.7, 2.6]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: difference
+                            variables:
+                              - B13BT
+                              - B07BT
+                        data_range: [-3.1, 5.2]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [243.6, 292.7]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        abi_NightMicrophysics_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_NightMicrophysics_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: NightMicrophysics
+            depends_on:
+                - abi_NightMicrophysics_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_NightMicrophysics.algorithm, sector, abi_NightMicrophysics.coverage_checker]
+            depends_on:
+                - abi_NightMicrophysics_algorithm
+                - sector
+                - abi_NightMicrophysics_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_NightMicrophysics.algorithm
-                - abi_NightMicrophysics.colormapper
+                - abi_NightMicrophysics_algorithm
+                - abi_NightMicrophysics_colormapper
                 - filename_formatter
                 - sector

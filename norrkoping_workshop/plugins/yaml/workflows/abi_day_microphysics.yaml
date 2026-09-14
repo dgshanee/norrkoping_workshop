@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_day_microphysics
+name: ABIDayMicrophysics
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_DayMicrophysics:
-            kind: product
-            name: [abi, DayMicrophysics]
-            depends_on: [sector, reader]
+        abi_DayMicrophysics_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B03Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B07BT
+                        data_range: [0.0, 0.6]
+                        gamma: 2.5
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [203.0, 323.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        abi_DayMicrophysics_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_DayMicrophysics_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayMicrophysics
+            depends_on:
+                - abi_DayMicrophysics_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_DayMicrophysics.algorithm, sector, abi_DayMicrophysics.coverage_checker]
+            depends_on:
+                - abi_DayMicrophysics_algorithm
+                - sector
+                - abi_DayMicrophysics_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_DayMicrophysics.algorithm
-                - abi_DayMicrophysics.colormapper
+                - abi_DayMicrophysics_algorithm
+                - abi_DayMicrophysics_colormapper
                 - filename_formatter
                 - sector

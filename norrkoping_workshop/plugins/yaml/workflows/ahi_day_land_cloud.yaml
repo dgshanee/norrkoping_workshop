@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_day_land_cloud
+name: AHIDayLandCloud
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_DayLandCloud:
-            kind: product
-            name: [ahi, DayLandCloud]
-            depends_on: [sector, reader]
+        ahi_DayLandCloud_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B05Ref
+                        data_range: [0.0, 0.99]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B04Ref
+                        data_range: [0.0, 1.02]
+                        gamma: 0.95
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B03Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        ahi_DayLandCloud_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_DayLandCloud_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayLandCloud
+            depends_on:
+                - ahi_DayLandCloud_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_DayLandCloud.algorithm, sector, ahi_DayLandCloud.coverage_checker]
+            depends_on:
+                - ahi_DayLandCloud_algorithm
+                - sector
+                - ahi_DayLandCloud_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_DayLandCloud.algorithm
-                - ahi_DayLandCloud.colormapper
+                - ahi_DayLandCloud_algorithm
+                - ahi_DayLandCloud_colormapper
                 - filename_formatter
                 - sector

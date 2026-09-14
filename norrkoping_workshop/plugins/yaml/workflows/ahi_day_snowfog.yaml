@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_day_snowfog
+name: AHIDaySnowFog
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_DaySnowFog:
-            kind: product
-            name: [ahi, DaySnowFog]
-            depends_on: [sector, reader]
+        ahi_DaySnowFog_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B04Ref
+                        data_range: [0.0, 1.02]
+                        gamma: 1.6
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B05Ref
+                        data_range: [0.0, 0.68]
+                        gamma: 1.7
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B07BT
+                        data_range: [0.02, 0.45]
+                        gamma: 1.95
+                        input_units: reflectance
+                        output_units: reflectance
+        ahi_DaySnowFog_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_DaySnowFog_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DaySnowFog
+            depends_on:
+                - ahi_DaySnowFog_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_DaySnowFog.algorithm, sector, ahi_DaySnowFog.coverage_checker]
+            depends_on:
+                - ahi_DaySnowFog_algorithm
+                - sector
+                - ahi_DaySnowFog_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_DaySnowFog.algorithm
-                - ahi_DaySnowFog.colormapper
+                - ahi_DaySnowFog_algorithm
+                - ahi_DaySnowFog_colormapper
                 - filename_formatter
                 - sector

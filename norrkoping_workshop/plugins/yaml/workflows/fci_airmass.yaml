@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: fci_airmass
+name: FCIAirmass
 docstring: |
     pass
 spec:
@@ -16,19 +16,66 @@ spec:
             name: fci_netcdf
             arguments:
                 resampled_read: True
-        fci_Airmass:
-            kind: product
-            name: [fci, Airmass]
-            depends_on: [sector, reader]
+        fci_Airmass_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: difference
+                            variables:
+                              - B10BT
+                              - B11BT
+                        data_range: [-23.8, 1.4]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: difference
+                            variables:
+                              - B13BT
+                              - B14BT
+                        data_range: [-39.7, 4.1]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B10BT
+                        data_range: [244.5, 209.4]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        fci_Airmass_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        fci_Airmass_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: Airmass
+            depends_on:
+                - fci_Airmass_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [fci_Airmass.algorithm, sector, fci_Airmass.coverage_checker]
+            depends_on:
+                - fci_Airmass_algorithm
+                - sector
+                - fci_Airmass_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - fci_Airmass.algorithm
-                - fci_Airmass.colormapper
+                - fci_Airmass_algorithm
+                - fci_Airmass_colormapper
                 - filename_formatter
                 - sector

@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: seviri_day_fire
+name: SEVIRIDayFire
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: seviri_hrit
             arguments:
                 resampled_read: True
-        seviri_DayFire:
-            kind: product
-            name: [seviri, DayFire]
-            depends_on: [sector, reader]
+        seviri_DayFire_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B04BT
+                        data_range: [273.0, 333.0]
+                        gamma: 0.4
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B02Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B01Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        seviri_DayFire_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        seviri_DayFire_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayFire
+            depends_on:
+                - seviri_DayFire_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [seviri_DayFire.algorithm, sector, seviri_DayFire.coverage_checker]
+            depends_on:
+                - seviri_DayFire_algorithm
+                - sector
+                - seviri_DayFire_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - seviri_DayFire.algorithm
-                - seviri_DayFire.colormapper
+                - seviri_DayFire_algorithm
+                - seviri_DayFire_colormapper
                 - filename_formatter
                 - sector

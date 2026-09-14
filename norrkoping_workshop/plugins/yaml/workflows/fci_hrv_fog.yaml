@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: fci_hrv_fog
+name: FCIHRVFog
 docstring: |
     pass
 spec:
@@ -16,19 +16,62 @@ spec:
             name: fci_netcdf
             arguments:
                 resampled_read: True
-        fci_HRVFog:
-            kind: product
-            name: [fci, HRVFog]
-            depends_on: [sector, reader]
+        fci_HRVFog_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B07Ref
+                        data_range: [0.0, 0.7]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        fci_HRVFog_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        fci_HRVFog_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: HRVFog
+            depends_on:
+                - fci_HRVFog_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [fci_HRVFog.algorithm, sector, fci_HRVFog.coverage_checker]
+            depends_on:
+                - fci_HRVFog_algorithm
+                - sector
+                - fci_HRVFog_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - fci_HRVFog.algorithm
-                - fci_HRVFog.colormapper
+                - fci_HRVFog_algorithm
+                - fci_HRVFog_colormapper
                 - filename_formatter
                 - sector

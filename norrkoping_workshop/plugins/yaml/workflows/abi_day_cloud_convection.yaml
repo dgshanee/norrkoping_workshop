@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_day_cloud_convection
+name: ABIDayCloudConvection
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_DayCloudConvection:
-            kind: product
-            name: [abi, DayCloudConvection]
-            depends_on: [sector, reader]
+        abi_DayCloudConvection_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B02Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.7
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B02Ref
+                        data_range: [0.0, 1.0]
+                        gamma: 1.7
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [323.0, 203.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        abi_DayCloudConvection_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_DayCloudConvection_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayCloudConvection
+            depends_on:
+                - abi_DayCloudConvection_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_DayCloudConvection.algorithm, sector, abi_DayCloudConvection.coverage_checker]
+            depends_on:
+                - abi_DayCloudConvection_algorithm
+                - sector
+                - abi_DayCloudConvection_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_DayCloudConvection.algorithm
-                - abi_DayCloudConvection.colormapper
+                - abi_DayCloudConvection_algorithm
+                - abi_DayCloudConvection_colormapper
                 - filename_formatter
                 - sector

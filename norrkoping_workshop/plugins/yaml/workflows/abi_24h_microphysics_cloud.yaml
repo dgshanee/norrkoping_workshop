@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_24h_microphysics_cloud
+name: ABI24HMicrophysicsCloud
 docstring: |
     pass
 spec:
@@ -16,19 +16,66 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_24HMicrophysicsCloud:
-            kind: product
-            name: [abi, 24HMicrophysicsCloud]
-            depends_on: [sector, reader]
+        abi_24HMicrophysicsCloud_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: difference
+                            variables:
+                              - B15BT
+                              - B13BT
+                        data_range: [-7.1, 2.4]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: difference
+                            variables:
+                              - B14BT
+                              - B11BT
+                        data_range: [0.2, 5.2]
+                        gamma: 1.2
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [247.8, 303.1]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        abi_24HMicrophysicsCloud_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_24HMicrophysicsCloud_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: 24HMicrophysicsCloud
+            depends_on:
+                - abi_24HMicrophysicsCloud_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_24HMicrophysicsCloud.algorithm, sector, abi_24HMicrophysicsCloud.coverage_checker]
+            depends_on:
+                - abi_24HMicrophysicsCloud_algorithm
+                - sector
+                - abi_24HMicrophysicsCloud_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_24HMicrophysicsCloud.algorithm
-                - abi_24HMicrophysicsCloud.colormapper
+                - abi_24HMicrophysicsCloud_algorithm
+                - abi_24HMicrophysicsCloud_colormapper
                 - filename_formatter
                 - sector

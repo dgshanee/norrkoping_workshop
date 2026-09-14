@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_day_microphysics
+name: AHIDayMicrophysics
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_DayMicrophysics:
-            kind: product
-            name: [ahi, DayMicrophysics]
-            depends_on: [sector, reader]
+        ahi_DayMicrophysics_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B04Ref
+                        data_range: [0.0, 1.02]
+                        gamma: 0.95
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B07BT
+                        data_range: [0.02, 0.82]
+                        gamma: 2.6
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [203.5, 303.2]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        ahi_DayMicrophysics_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_DayMicrophysics_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayMicrophysics
+            depends_on:
+                - ahi_DayMicrophysics_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_DayMicrophysics.algorithm, sector, ahi_DayMicrophysics.coverage_checker]
+            depends_on:
+                - ahi_DayMicrophysics_algorithm
+                - sector
+                - ahi_DayMicrophysics_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_DayMicrophysics.algorithm
-                - ahi_DayMicrophysics.colormapper
+                - ahi_DayMicrophysics_algorithm
+                - ahi_DayMicrophysics_colormapper
                 - filename_formatter
                 - sector

@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_day_cloud_phase_distinction
+name: AHIDayCloudPhaseDistinction
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_DayCloudPhaseDistinction:
-            kind: product
-            name: [ahi, DayCloudPhaseDistinction]
-            depends_on: [sector, reader]
+        ahi_DayCloudPhaseDistinction_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [280.7, 219.6]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B03Ref
+                        data_range: [0.0, 0.85]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B05Ref
+                        data_range: [0.01, 0.5]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        ahi_DayCloudPhaseDistinction_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_DayCloudPhaseDistinction_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DayCloudPhaseDistinction
+            depends_on:
+                - ahi_DayCloudPhaseDistinction_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_DayCloudPhaseDistinction.algorithm, sector, ahi_DayCloudPhaseDistinction.coverage_checker]
+            depends_on:
+                - ahi_DayCloudPhaseDistinction_algorithm
+                - sector
+                - ahi_DayCloudPhaseDistinction_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_DayCloudPhaseDistinction.algorithm
-                - ahi_DayCloudPhaseDistinction.colormapper
+                - ahi_DayCloudPhaseDistinction_algorithm
+                - ahi_DayCloudPhaseDistinction_colormapper
                 - filename_formatter
                 - sector

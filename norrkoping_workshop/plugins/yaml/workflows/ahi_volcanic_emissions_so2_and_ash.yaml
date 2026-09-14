@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_volcanic_emissions_so2_and_ash
+name: AHIVolcanicEmissionsSO2andAsh
 docstring: |
     pass
 spec:
@@ -16,19 +16,66 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_VolcanicEmissionsSO2andAsh:
-            kind: product
-            name: [ahi, VolcanicEmissionsSO2andAsh]
-            depends_on: [sector, reader]
+        ahi_VolcanicEmissionsSO2andAsh_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: difference
+                            variables:
+                              - B09BT
+                              - B10BT
+                        data_range: [-5.0, 6.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: difference
+                            variables:
+                              - B14BT
+                              - B11BT
+                        data_range: [-5.9, 5.1]
+                        gamma: 0.85
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [243.6, 302.2]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+        ahi_VolcanicEmissionsSO2andAsh_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_VolcanicEmissionsSO2andAsh_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: VolcanicEmissionsSO2andAsh
+            depends_on:
+                - ahi_VolcanicEmissionsSO2andAsh_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_VolcanicEmissionsSO2andAsh.algorithm, sector, ahi_VolcanicEmissionsSO2andAsh.coverage_checker]
+            depends_on:
+                - ahi_VolcanicEmissionsSO2andAsh_algorithm
+                - sector
+                - ahi_VolcanicEmissionsSO2andAsh_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_VolcanicEmissionsSO2andAsh.algorithm
-                - ahi_VolcanicEmissionsSO2andAsh.colormapper
+                - ahi_VolcanicEmissionsSO2andAsh_algorithm
+                - ahi_VolcanicEmissionsSO2andAsh_colormapper
                 - filename_formatter
                 - sector

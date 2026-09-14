@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_hrv_fog
+name: AHIHRVFog
 docstring: |
     pass
 spec:
@@ -16,19 +16,62 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_HRVFog:
-            kind: product
-            name: [ahi, HRVFog]
-            depends_on: [sector, reader]
+        ahi_HRVFog_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B05Ref
+                        data_range: [0.0, 0.7]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                        data_range: [0.0, 1.0]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        ahi_HRVFog_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_HRVFog_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: HRVFog
+            depends_on:
+                - ahi_HRVFog_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_HRVFog.algorithm, sector, ahi_HRVFog.coverage_checker]
+            depends_on:
+                - ahi_HRVFog_algorithm
+                - sector
+                - ahi_HRVFog_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_HRVFog.algorithm
-                - ahi_HRVFog.colormapper
+                - ahi_HRVFog_algorithm
+                - ahi_HRVFog_colormapper
                 - filename_formatter
                 - sector

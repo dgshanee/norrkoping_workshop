@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: abi_day_severe_storms
+name: ABIDaySevereStorms
 docstring: |
     pass
 spec:
@@ -16,19 +16,67 @@ spec:
             name: abi_netcdf
             arguments:
                 resampled_read: True
-        abi_DaySevereStorms:
-            kind: product
-            name: [abi, DaySevereStorms]
-            depends_on: [sector, reader]
+        abi_DaySevereStorms_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: difference
+                            variables:
+                              - B08BT
+                              - B10BT
+                        data_range: [-35.0, 5.0]
+                        gamma: 1.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: difference
+                            variables:
+                              - B07BT
+                              - B13BT
+                        data_range: [-5.0, 60.0]
+                        gamma: 0.5
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: difference
+                            variables:
+                              - B05Ref
+                              - B02Ref
+                        data_range: [-0.75, 0.25]
+                        gamma: 1.0
+                        input_units: reflectance
+                        output_units: reflectance
+        abi_DaySevereStorms_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        abi_DaySevereStorms_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: DaySevereStorms
+            depends_on:
+                - abi_DaySevereStorms_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [abi_DaySevereStorms.algorithm, sector, abi_DaySevereStorms.coverage_checker]
+            depends_on:
+                - abi_DaySevereStorms_algorithm
+                - sector
+                - abi_DaySevereStorms_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - abi_DaySevereStorms.algorithm
-                - abi_DaySevereStorms.colormapper
+                - abi_DaySevereStorms_algorithm
+                - abi_DaySevereStorms_colormapper
                 - filename_formatter
                 - sector

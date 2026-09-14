@@ -1,7 +1,7 @@
 apiVersion: geoips/v1
 interface: workflows
 family: order_based
-name: ahi_simple_water_vapour
+name: AHISimpleWaterVapour
 docstring: |
     pass
 spec:
@@ -16,19 +16,64 @@ spec:
             name: ahi_hsd
             arguments:
                 resampled_read: True
-        ahi_SimpleWaterVapour:
-            kind: product
-            name: [ahi, SimpleWaterVapour]
-            depends_on: [sector, reader]
+        ahi_SimpleWaterVapour_algorithm:
+            kind: algorithm
+            name: config_rgb
+            arguments:
+                obp_spec:
+                    red:
+                        equation:
+                            type: raw
+                            variables:
+                              - B13BT
+                        data_range: [279.0, 202.3]
+                        gamma: 10.0
+                        input_units: kelvin
+                        output_units: kelvin
+                    green:
+                        equation:
+                            type: raw
+                            variables:
+                              - B08BT
+                        data_range: [242.7, 214.7]
+                        gamma: 5.5
+                        input_units: kelvin
+                        output_units: kelvin
+                    blue:
+                        equation:
+                            type: raw
+                            variables:
+                              - B10BT
+                        data_range: [261.0, 245.1]
+                        gamma: 5.5
+                        input_units: kelvin
+                        output_units: kelvin
+        ahi_SimpleWaterVapour_colormapper:
+            kind: colormapper
+            name: cmap_rgb
+            arguments:
+                data_range: [-90.0, 30.0]
+        ahi_SimpleWaterVapour_coverage_checker:
+            kind: coverage_checker
+            name: rgba
+            arguments:
+                variable_name: SimpleWaterVapour
+            depends_on:
+                - ahi_SimpleWaterVapour_algorithm
+                - sector
+            keep: false
         filename_formatter:
             kind: filename_formatter
             name: geoips_fname
-            depends_on: [ahi_SimpleWaterVapour.algorithm, sector, ahi_SimpleWaterVapour.coverage_checker]
+            depends_on:
+                - ahi_SimpleWaterVapour_algorithm
+                - sector
+                - ahi_SimpleWaterVapour_coverage_checker
         output_formatter:
             kind: output_formatter
             name: imagery_annotated
             depends_on:
-                - ahi_SimpleWaterVapour.algorithm
-                - ahi_SimpleWaterVapour.colormapper
+                - ahi_SimpleWaterVapour_algorithm
+                - ahi_SimpleWaterVapour_colormapper
                 - filename_formatter
                 - sector
