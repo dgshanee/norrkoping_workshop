@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: SEVIRINightMicrophysics
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: SEVIRINightMicrophysics
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: seviri_hrit
+      arguments:
+        resampled_read: True
+    SEVIRINightMicrophysics_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B10BT - B09BT"
+              variables:
+              
+                - B10BT
+              
+                - B09BT
+              
+            data_range: [-4.0, 2.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B09BT - B04BT"
+              variables:
+                
+                  - B09BT
+                
+                  - B04BT
+                
+            data_range: [0.0, 10.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B09BT"
+              variables:
+                
+                  - B09BT
+                
+            data_range: [243.0, 293.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [SEVIRINightMicrophysics_Algorithm, sector]
+      arguments:
+        variable_name: SEVIRINightMicrophysics
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [SEVIRINightMicrophysics_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - SEVIRINightMicrophysics_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

@@ -1,0 +1,86 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: FCIDaySevereStorms
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: FCIDaySevereStorms
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: fci_netcdf
+      arguments:
+        resampled_read: True
+    FCIDaySevereStorms_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B10BT - B11BT"
+              variables:
+              
+                - B10BT
+              
+                - B11BT
+              
+            data_range: [-30.0, 0.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B09BT - B14BT"
+              variables:
+                
+                  - B09BT
+                
+                  - B14BT
+                
+            data_range: [0.0, 55.0]
+            gamma: 0.5
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B07Ref - B03Ref"
+              variables:
+                
+                  - B07Ref
+                
+                  - B03Ref
+                
+            data_range: [-70.0, 20.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [FCIDaySevereStorms_Algorithm, sector]
+      arguments:
+        variable_name: FCIDaySevereStorms
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [FCIDaySevereStorms_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - FCIDaySevereStorms_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

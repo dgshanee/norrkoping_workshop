@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: FCINightMicrophysics
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: FCINightMicrophysics
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: fci_netcdf
+      arguments:
+        resampled_read: True
+    FCINightMicrophysics_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B15BT - B14BT"
+              variables:
+              
+                - B15BT
+              
+                - B14BT
+              
+            data_range: [-4.0, 2.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B14BT - B09BT"
+              variables:
+                
+                  - B14BT
+                
+                  - B09BT
+                
+            data_range: [-4.0, 6.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B14BT"
+              variables:
+                
+                  - B14BT
+                
+            data_range: [243.0, 293.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [FCINightMicrophysics_Algorithm, sector]
+      arguments:
+        variable_name: FCINightMicrophysics
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [FCINightMicrophysics_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - FCINightMicrophysics_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

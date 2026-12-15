@@ -1,0 +1,86 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: SEVIRIDaySevereStorms
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: SEVIRIDaySevereStorms
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: seviri_hrit
+      arguments:
+        resampled_read: True
+    SEVIRIDaySevereStorms_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B05BT - B06BT"
+              variables:
+              
+                - B05BT
+              
+                - B06BT
+              
+            data_range: [-35.0, 5.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B04BT - B09BT"
+              variables:
+                
+                  - B04BT
+                
+                  - B09BT
+                
+            data_range: [-5.0, 60.0]
+            gamma: 0.5
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B03Ref - B01Ref"
+              variables:
+                
+                  - B03Ref
+                
+                  - B01Ref
+                
+            data_range: [-75.0, 25.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [SEVIRIDaySevereStorms_Algorithm, sector]
+      arguments:
+        variable_name: SEVIRIDaySevereStorms
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [SEVIRIDaySevereStorms_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - SEVIRIDaySevereStorms_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

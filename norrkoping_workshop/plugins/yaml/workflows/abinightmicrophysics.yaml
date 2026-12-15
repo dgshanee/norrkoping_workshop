@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: ABINightMicrophysics
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: ABINightMicrophysics
+  steps:
+    sector:
+      kind: sector
+      name: conus
+    reader:
+      kind: reader
+      name: abi_netcdf
+      arguments:
+        resampled_read: True
+    ABINightMicrophysics_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B15BT - B13BT"
+              variables:
+              
+                - B15BT
+              
+                - B13BT
+              
+            data_range: [-6.7, 2.6]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B13BT - B07BT"
+              variables:
+                
+                  - B13BT
+                
+                  - B07BT
+                
+            data_range: [-3.1, 5.2]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B13BT"
+              variables:
+                
+                  - B13BT
+                
+            data_range: [243.6, 292.7]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [ABINightMicrophysics_Algorithm, sector]
+      arguments:
+        variable_name: ABINightMicrophysics
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [ABINightMicrophysics_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - ABINightMicrophysics_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

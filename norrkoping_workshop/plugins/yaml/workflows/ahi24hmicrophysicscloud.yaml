@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHI24HMicrophysicsCloud
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHI24HMicrophysicsCloud
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHI24HMicrophysicsCloud_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B15BT - B13BT"
+              variables:
+              
+                - B15BT
+              
+                - B13BT
+              
+            data_range: [-7.5, 3.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B14BT - B11BT"
+              variables:
+                
+                  - B14BT
+                
+                  - B11BT
+                
+            data_range: [-0.4, 6.1]
+            gamma: 1.1
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B13BT"
+              variables:
+                
+                  - B13BT
+                
+            data_range: [248.6, 303.2]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHI24HMicrophysicsCloud_Algorithm, sector]
+      arguments:
+        variable_name: AHI24HMicrophysicsCloud
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHI24HMicrophysicsCloud_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHI24HMicrophysicsCloud_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

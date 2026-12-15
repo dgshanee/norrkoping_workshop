@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: SEVIRIOvershootingTops
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: SEVIRIOvershootingTops
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: seviri_hrit
+      arguments:
+        resampled_read: True
+    SEVIRIOvershootingTops_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B05BT - B09BT"
+              variables:
+              
+                - B05BT
+              
+                - B09BT
+              
+            data_range: [-25.0, 5.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B08BT - B09BT"
+              variables:
+                
+                  - B08BT
+                
+                  - B09BT
+                
+            data_range: [-30.0, 25.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B05BT"
+              variables:
+                
+                  - B05BT
+                
+            data_range: [190.0, 243.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [SEVIRIOvershootingTops_Algorithm, sector]
+      arguments:
+        variable_name: SEVIRIOvershootingTops
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [SEVIRIOvershootingTops_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - SEVIRIOvershootingTops_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

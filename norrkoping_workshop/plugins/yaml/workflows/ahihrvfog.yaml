@@ -1,0 +1,76 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHIHRVFog
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHIHRVFog
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHIHRVFog_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B05Ref"
+              variables:
+              
+                - B05Ref
+              
+            data_range: [0.0, 70.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+          green:
+            equation:
+              expression: ""
+              variables:
+                
+            data_range: [0.0, 100.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+          blue:
+            equation:
+              expression: ""
+              variables:
+                
+            data_range: [0.0, 100.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHIHRVFog_Algorithm, sector]
+      arguments:
+        variable_name: AHIHRVFog
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHIHRVFog_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHIHRVFog_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

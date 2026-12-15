@@ -1,0 +1,80 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: FCIDayCloudType
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: FCIDayCloudType
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: fci_netcdf
+      arguments:
+        resampled_read: True
+    FCIDayCloudType_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B06Ref"
+              variables:
+              
+                - B06Ref
+              
+            data_range: [0.0, 10.0]
+            gamma: 1.5
+            input_units: reflectance
+            output_units: reflectance
+          green:
+            equation:
+              expression: "B03Ref"
+              variables:
+                
+                  - B03Ref
+                
+            data_range: [0.0, 80.0]
+            gamma: 0.75
+            input_units: reflectance
+            output_units: reflectance
+          blue:
+            equation:
+              expression: "B07Ref"
+              variables:
+                
+                  - B07Ref
+                
+            data_range: [0.0, 80.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [FCIDayCloudType_Algorithm, sector]
+      arguments:
+        variable_name: FCIDayCloudType
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [FCIDayCloudType_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - FCIDayCloudType_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: FCIVolcanicEmissionsSO2andAsh
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: FCIVolcanicEmissionsSO2andAsh
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: fci_netcdf
+      arguments:
+        resampled_read: True
+    FCIVolcanicEmissionsSO2andAsh_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B10BT - B11BT"
+              variables:
+              
+                - B10BT
+              
+                - B11BT
+              
+            data_range: [-4.0, 2.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B14BT - B12BT"
+              variables:
+                
+                  - B14BT
+                
+                  - B12BT
+                
+            data_range: [-4.0, 5.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B14BT"
+              variables:
+                
+                  - B14BT
+                
+            data_range: [243.0, 303.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [FCIVolcanicEmissionsSO2andAsh_Algorithm, sector]
+      arguments:
+        variable_name: FCIVolcanicEmissionsSO2andAsh
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [FCIVolcanicEmissionsSO2andAsh_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - FCIVolcanicEmissionsSO2andAsh_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

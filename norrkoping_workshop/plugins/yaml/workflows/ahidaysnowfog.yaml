@@ -1,0 +1,80 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHIDaySnowFog
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHIDaySnowFog
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHIDaySnowFog_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B04Ref"
+              variables:
+              
+                - B04Ref
+              
+            data_range: [0.0, 102.0]
+            gamma: 1.6
+            input_units: reflectance
+            output_units: reflectance
+          green:
+            equation:
+              expression: "B05Ref"
+              variables:
+                
+                  - B05Ref
+                
+            data_range: [0.0, 68.0]
+            gamma: 1.7
+            input_units: reflectance
+            output_units: reflectance
+          blue:
+            equation:
+              expression: "B07BT"
+              variables:
+                
+                  - B07BT
+                
+            data_range: [2.0, 45.0]
+            gamma: 1.95
+            input_units: reflectance
+            output_units: reflectance
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHIDaySnowFog_Algorithm, sector]
+      arguments:
+        variable_name: AHIDaySnowFog
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHIDaySnowFog_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHIDaySnowFog_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

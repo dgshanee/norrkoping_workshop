@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: FCI24HMicrophysicsDust
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: FCI24HMicrophysicsDust
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: fci_netcdf
+      arguments:
+        resampled_read: True
+    FCI24HMicrophysicsDust_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B15BT - B14BT"
+              variables:
+              
+                - B15BT
+              
+                - B14BT
+              
+            data_range: [-7.1, 2.4]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B14BT - B12BT"
+              variables:
+                
+                  - B14BT
+                
+                  - B12BT
+                
+            data_range: [0.2, 12.7]
+            gamma: 2.5
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B14BT"
+              variables:
+                
+                  - B14BT
+                
+            data_range: [260.9, 289.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [FCI24HMicrophysicsDust_Algorithm, sector]
+      arguments:
+        variable_name: FCI24HMicrophysicsDust
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [FCI24HMicrophysicsDust_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - FCI24HMicrophysicsDust_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

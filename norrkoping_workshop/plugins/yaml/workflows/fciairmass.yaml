@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: FCIAirmass
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: FCIAirmass
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: fci_netcdf
+      arguments:
+        resampled_read: True
+    FCIAirmass_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B10BT - B11BT"
+              variables:
+              
+                - B10BT
+              
+                - B11BT
+              
+            data_range: [-23.8, 1.4]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B13BT - B14BT"
+              variables:
+                
+                  - B13BT
+                
+                  - B14BT
+                
+            data_range: [-39.7, 4.1]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B10BT"
+              variables:
+                
+                  - B10BT
+                
+            data_range: [209.4, 244.5]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [FCIAirmass_Algorithm, sector]
+      arguments:
+        variable_name: FCIAirmass
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [FCIAirmass_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - FCIAirmass_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

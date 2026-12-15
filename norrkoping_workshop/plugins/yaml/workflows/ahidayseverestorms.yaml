@@ -1,0 +1,86 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHIDaySevereStorms
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHIDaySevereStorms
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHIDaySevereStorms_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B08BT - B10BT"
+              variables:
+              
+                - B08BT
+              
+                - B10BT
+              
+            data_range: [-36.0, 5.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B07BT - B13BT"
+              variables:
+                
+                  - B07BT
+                
+                  - B13BT
+                
+            data_range: [-1.0, 61.0]
+            gamma: 0.5
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B05Ref - B03Ref"
+              variables:
+                
+                  - B05Ref
+                
+                  - B03Ref
+                
+            data_range: [-80.0, 26.0]
+            gamma: 0.95
+            input_units: reflectance
+            output_units: reflectance
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHIDaySevereStorms_Algorithm, sector]
+      arguments:
+        variable_name: AHIDaySevereStorms
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHIDaySevereStorms_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHIDaySevereStorms_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

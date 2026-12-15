@@ -1,0 +1,76 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: SEVIRIDayHRVCloud
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: SEVIRIDayHRVCloud
+  steps:
+    sector:
+      kind: sector
+      name: africa
+    reader:
+      kind: reader
+      name: seviri_hrit
+      arguments:
+        resampled_read: True
+    SEVIRIDayHRVCloud_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: ""
+              variables:
+              
+            data_range: [0.0, 100.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+          green:
+            equation:
+              expression: ""
+              variables:
+                
+            data_range: [0.0, 100.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+          blue:
+            equation:
+              expression: "B09BT"
+              variables:
+                
+                  - B09BT
+                
+            data_range: [203.0, 323.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [SEVIRIDayHRVCloud_Algorithm, sector]
+      arguments:
+        variable_name: SEVIRIDayHRVCloud
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [SEVIRIDayHRVCloud_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - SEVIRIDayHRVCloud_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: ABIVolcanicEmissionsSO2andAsh
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: ABIVolcanicEmissionsSO2andAsh
+  steps:
+    sector:
+      kind: sector
+      name: conus
+    reader:
+      kind: reader
+      name: abi_netcdf
+      arguments:
+        resampled_read: True
+    ABIVolcanicEmissionsSO2andAsh_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B09BT - B10BT"
+              variables:
+              
+                - B09BT
+              
+                - B10BT
+              
+            data_range: [-4.0, 2.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B13BT - B11BT"
+              variables:
+                
+                  - B13BT
+                
+                  - B11BT
+                
+            data_range: [-4.0, 5.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B13BT"
+              variables:
+                
+                  - B13BT
+                
+            data_range: [243.0, 303.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [ABIVolcanicEmissionsSO2andAsh_Algorithm, sector]
+      arguments:
+        variable_name: ABIVolcanicEmissionsSO2andAsh
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [ABIVolcanicEmissionsSO2andAsh_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - ABIVolcanicEmissionsSO2andAsh_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

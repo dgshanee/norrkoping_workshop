@@ -1,0 +1,80 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHIDayLandCloud
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHIDayLandCloud
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHIDayLandCloud_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B05Ref"
+              variables:
+              
+                - B05Ref
+              
+            data_range: [0.0, 99.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+          green:
+            equation:
+              expression: "B04Ref"
+              variables:
+                
+                  - B04Ref
+                
+            data_range: [0.0, 102.0]
+            gamma: 0.95
+            input_units: reflectance
+            output_units: reflectance
+          blue:
+            equation:
+              expression: "B03Ref"
+              variables:
+                
+                  - B03Ref
+                
+            data_range: [0.0, 100.0]
+            gamma: 1.0
+            input_units: reflectance
+            output_units: reflectance
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHIDayLandCloud_Algorithm, sector]
+      arguments:
+        variable_name: AHIDayLandCloud
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHIDayLandCloud_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHIDayLandCloud_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

@@ -1,0 +1,84 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHIAirmass
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHIAirmass
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHIAirmass_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B08BT - B10BT"
+              variables:
+              
+                - B08BT
+              
+                - B10BT
+              
+            data_range: [-25.8, 0.0]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          green:
+            equation:
+              expression: "B12BT - B13BT"
+              variables:
+                
+                  - B12BT
+                
+                  - B13BT
+                
+            data_range: [-41.5, 4.3]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+          blue:
+            equation:
+              expression: "B08BT"
+              variables:
+                
+                  - B08BT
+                
+            data_range: [208.0, 242.6]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHIAirmass_Algorithm, sector]
+      arguments:
+        variable_name: AHIAirmass
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHIAirmass_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHIAirmass_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector

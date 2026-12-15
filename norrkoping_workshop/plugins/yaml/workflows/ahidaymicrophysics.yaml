@@ -1,0 +1,80 @@
+apiVersion: geoips/v1
+interface: workflows
+family: order_based
+name: AHIDayMicrophysics
+docstring: |
+  pass
+spec:
+  globals:
+    product_name: AHIDayMicrophysics
+  steps:
+    sector:
+      kind: sector
+      name: japan
+    reader:
+      kind: reader
+      name: ahi_hsd
+      arguments:
+        resampled_read: True
+    AHIDayMicrophysics_Algorithm:
+      kind: algorithm
+      name: config_rgb
+      arguments:
+        spec:
+          red:
+            equation:
+              expression: "B04Ref"
+              variables:
+              
+                - B04Ref
+              
+            data_range: [0.0, 102.0]
+            gamma: 0.95
+            input_units: reflectance
+            output_units: reflectance
+          green:
+            equation:
+              expression: "B07BT"
+              variables:
+                
+                  - B07BT
+                
+            data_range: [2.0, 82.0]
+            gamma: 2.6
+            input_units: reflectance
+            output_units: reflectance
+          blue:
+            equation:
+              expression: "B13BT"
+              variables:
+                
+                  - B13BT
+                
+            data_range: [203.5, 303.2]
+            gamma: 1.0
+            input_units: kelvin
+            output_units: kelvin
+    coverage_checker:
+      kind: coverage_checker
+      name: masked_arrays
+      depends_on: [AHIDayMicrophysics_Algorithm, sector]
+      arguments:
+        variable_name: AHIDayMicrophysics
+    colormapper:
+      kind: colormapper
+      name: matplotlib_linear_norm
+      depends_on: []
+      arguments:
+        data_range: [-90.0, 30.0]
+    filename_formatter:
+      kind: filename_formatter
+      name: geoips_fname
+      depends_on: [AHIDayMicrophysics_Algorithm, sector, coverage_checker]
+    output_formatter:
+      kind: output_formatter
+      name: imagery_annotated
+      depends_on:
+        - AHIDayMicrophysics_Algorithm
+        - colormapper
+        - filename_formatter
+        - sector
